@@ -54,11 +54,11 @@
 
   // 「你知道吗」引导问题：lead 会做成指向 target 篇目的链接，问题本身不出现专有名词
   var START_QA = [
-    { lead: "哪个国家", target: "食人魔王国", rest: "的社会里，人类最强的大力士也只像个婴孩？" },
-    { lead: "哪个群岛", target: "三猿群岛", rest: "的创世神话，把「不看、不听、不言」认作三尊神？" },
-    { lead: "哪个组织", target: "牡丹花财团", rest: "的继承人在二十五岁那年，靠一份补充遗嘱夺回了家业？" },
-    { lead: "哪支兵团", target: "东境兵团", rest: "被边境的人叫作「疯子」，只在黑夜里举着火把巡行？" },
-    { lead: "哪个王国", target: "曼查尼亚王国", rest: "的骑士团全由半精灵骑士组成？" }
+    { lead: "哪个国家", target: "古黎安王国", rest: "的女王喝下「不死药」，变成了吸血鬼？" },
+    { lead: "哪个国家", target: "卡廷王国", rest: "让骑士骑着双足飞龙打仗？" },
+    { lead: "哪个王国", target: "曼查尼亚王国", rest: "的骑士团全由半精灵骑士组成？" },
+    { lead: "哪个国家", target: "食人魔王国", rest: "里，最强壮的人类只算个婴儿？" },
+    { lead: "哪个群岛", target: "三猿群岛", rest: "的神，一个不看、一个不听、一个不说？" }
   ];
   var mapsById = new Map();
   MAPS.forEach(function (m) { mapsById.set(m.id, m); });
