@@ -635,7 +635,6 @@ function renderHome() {
       '<div class="crumbs"><a href="#/">' + esc(META.title) + '</a><span class="sep">/</span>' +
       '<a href="#/g/' + esc(d.groupKey) + '">' + esc(d.groupName) + "</a><span class=\"sep\">/</span>" +
       "<span>" + esc(d.title) + "</span></div>" +
-      '<div class="doc-eyebrow">' + esc(d.groupName) + " · 第 " + d.gno + " 篇</div>" +
       '<h1 class="doc-title" id="top">' + esc(d.title) + "</h1>" +
       (d.epithet ? '<p class="doc-epithet">' + esc(d.epithet) + '</p>' : "") +
       '<div class="doc-meta"><span>' + fmtNum(d.chars) + " 字</span>" +
