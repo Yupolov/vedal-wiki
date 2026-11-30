@@ -51,6 +51,15 @@
 
   var META = LIB.meta || {};
   var MAPS = (LIB.maps || []);
+
+  // 「你知道吗」引导问题：lead 会做成指向 target 篇目的链接，问题本身不出现专有名词
+  var START_QA = [
+    { lead: "哪个国家", target: "食人魔王国", rest: "的社会里，人类最强的大力士也只像个婴孩？" },
+    { lead: "哪个群岛", target: "三猿群岛", rest: "的创世神话，把「不看、不听、不言」认作三尊神？" },
+    { lead: "哪个组织", target: "牡丹花财团", rest: "的继承人在二十五岁那年，靠一份补充遗嘱夺回了家业？" },
+    { lead: "哪支兵团", target: "东境兵团", rest: "被边境的人叫作「疯子」，只在黑夜里举着火把巡行？" },
+    { lead: "哪个王国", target: "曼查尼亚王国", rest: "的骑士团全由半精灵骑士组成？" }
+  ];
   var mapsById = new Map();
   MAPS.forEach(function (m) { mapsById.set(m.id, m); });
 
@@ -387,10 +396,23 @@
     start.innerHTML =
       '<p class="start-eyebrow">第一次来</p>' +
       '<p class="start-line"><a href="#/maps">第一次了解本世界观，请先从左侧的地图开始</a></p>' +
-      '<div class="start-slot" id="start-slot"></div>';
+      '<div class="start-qa"><p class="start-sub">你知道吗</p><ul id="start-qa-list"></ul></div>';
     side.appendChild(start);
     hero.appendChild(side);
     wrap.appendChild(hero);
+
+    // 「你知道吗」：把引导性问题挂在卡片里，问了就点得进去
+    var qaList = start.querySelector("#start-qa-list");
+    if (qaList) {
+      START_QA.forEach(function (item) {
+        var target = null;
+        docs.forEach(function (d) { if (!target && d.title === item.target) target = d; });
+        if (!target) return;
+        var li = el("li");
+        li.innerHTML = '<a href="#/doc/' + target.id + '">' + esc(item.lead) + "</a>" + esc(item.rest);
+        qaList.appendChild(li);
+      });
+    }
 
     if (recent.length) {
       var shR = el("div", "section-head");
