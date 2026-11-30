@@ -54,11 +54,11 @@
 
   // 「你知道吗」引导问题：lead 会做成指向 target 篇目的链接，问题本身不出现专有名词
   var START_QA = [
-    { lead: "哪个国家", target: "古黎安王国", rest: "的女王喝下「不死药」，变成了吸血鬼？" },
-    { lead: "哪个国家", target: "卡廷王国", rest: "让骑士骑着双足飞龙打仗？" },
-    { lead: "哪个王国", target: "曼查尼亚王国", rest: "的骑士团全由半精灵骑士组成？" },
-    { lead: "哪个国家", target: "食人魔王国", rest: "里，最强壮的人类只算个婴儿？" },
-    { lead: "哪个群岛", target: "三猿群岛", rest: "的神，一个不看、一个不听、一个不说？" }
+    { lead: "哪个国家", target: "曼查尼亚王国", rest: "的骑士团全由半精灵组成？" },
+    { lead: "哪个国家", target: "瓦拉法尼亚大公国", rest: "的统治者其实是不老不死的吸血鬼？" },
+    { lead: "哪个国家", target: "神圣巴伦西亚帝国", rest: "的军队里装配了先进的蒸汽坦克？" },
+    { lead: "哪个国家", target: "阿弗里乌斯帝国", rest: "是旧世界第一个人类国家？" },
+    { lead: "哪个国家", target: "江王朝", rest: "拥有世界上最大的贸易船队？" }
   ];
   var mapsById = new Map();
   MAPS.forEach(function (m) { mapsById.set(m.id, m); });
