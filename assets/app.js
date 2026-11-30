@@ -364,7 +364,17 @@
     if (clr) clr.hidden = true;
   }
 
-  function renderHome() {
+  function thanksHtml() {
+  var list = (META && META.thanks) || [];
+  if (!list.length) return "";
+  var parts = list.map(function (t) {
+    return '<span class="thanks-item">' + esc(t.name) +
+      (t.note ? "<i>" + esc(t.note) + "</i>" : "") + "</span>";
+  });
+  return '<div class="thanks"><span class="thanks-label">鸣谢</span>' +
+    '<span class="thanks-list">' + parts.join("") + "</span></div>";
+}
+function renderHome() {
     current = { view: "home" };
     document.title = META.title + " · 资料查询器";
     resetSearchBox();
@@ -379,7 +389,7 @@
       '<div class="kicker">' + esc(META.kicker || "Vedal Epic · Archive") + "</div>" +
       "<h1>" + esc(META.title) + "</h1>" +
       '<p class="hero-sub">' + esc(META.subtitle || "") + "</p>" +
-      "<p>" + esc(META.description || "") + "</p>" +
+      thanksHtml() +
       '<ul class="stats">' +
         "<li><b>" + LIB.stats.docs + "</b><span>篇文献</span></li>" +
         "<li><b>" + (totalChars / 10000).toFixed(1) + "</b><span>万字</span></li>" +

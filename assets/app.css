@@ -1494,3 +1494,10 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 }
 .start-qa a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-2); }
 .start-qa a:hover { color: var(--ink); }
+/* 首页鸣谢名单 */
+.thanks { margin: 18px 0 0; line-height: 1.9; }
+.thanks-label { font-size: 11px; letter-spacing: .24em; color: var(--accent-2); margin-right: 12px; }
+.thanks-item { display: inline-block; font-size: 14px; color: var(--ink-2); margin-right: 16px; }
+.thanks-item i { font-style: normal; font-size: 12px; color: var(--ink-4); margin-left: 6px; }
+.thanks-item + .thanks-item::before { content: "·"; margin: 0 12px 0 0; color: var(--ink-4); }
+.thanks-item { margin-right: 12px; }
