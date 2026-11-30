@@ -637,7 +637,7 @@ function renderHome() {
       "<span>" + esc(d.title) + "</span></div>" +
       '<div class="doc-eyebrow">' + esc(d.groupName) + " · 第 " + d.gno + " 篇</div>" +
       '<h1 class="doc-title" id="top">' + esc(d.title) + "</h1>" +
-      (d.epithet ? '<p class="doc-epithet"><span class="epi-tag">别号</span>' + esc(d.epithet) + "</p>" : "") +
+      (d.epithet ? '<p class="doc-epithet">' + esc(d.epithet) + '</p>' : "") +
       '<div class="doc-meta"><span>' + fmtNum(d.chars) + " 字</span>" +
       '<span class="dot">·</span><span>' + (d.blocks.length) + " 段</span>" +
       '<span class="dot">·</span><span>更新于 ' + esc(d.updated || "未知") + "</span>" +
