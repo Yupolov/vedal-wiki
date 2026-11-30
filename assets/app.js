@@ -365,7 +365,8 @@
     var wrap = el("div", "home fade-in");
 
     var hero = el("div", "hero");
-    hero.innerHTML =
+    var heroMain = el("div", "hero-main");
+    heroMain.innerHTML =
       '<div class="kicker">' + esc(META.kicker || "Vedal Epic · Archive") + "</div>" +
       "<h1>" + esc(META.title) + "</h1>" +
       '<p class="hero-sub">' + esc(META.subtitle || "") + "</p>" +
@@ -379,6 +380,16 @@
       '<div class="home-search" id="home-search">' +
         '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>' +
         "<span>搜索国名、组织、兵种、年表、地名……</span><kbd class=\"kbd\">Ctrl K</kbd></div>";
+    hero.appendChild(heroMain);
+
+    var side = el("aside", "hero-side");
+    var start = el("div", "start-card");
+    start.innerHTML =
+      '<p class="start-eyebrow">第一次来</p>' +
+      '<p class="start-line"><a href="#/maps">第一次了解本世界观，请先从左侧的地图开始</a></p>' +
+      '<div class="start-slot" id="start-slot"></div>';
+    side.appendChild(start);
+    hero.appendChild(side);
     wrap.appendChild(hero);
 
     if (recent.length) {
