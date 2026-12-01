@@ -513,6 +513,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 }
 .toc-link:hover { color: var(--ink); }
 .toc-link.lv3 { padding-left: 24px; font-size: 11.5px; }
+.toc-link.lv4 { padding-left: 42px; font-size: 11px; opacity: .86; }
 .toc-link.active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
 
 .scrim {
@@ -812,7 +813,23 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
   background: var(--accent-2);
   transform: rotate(45deg);
 }
-.body h4 { margin: 1.4em 0 .5em; font-size: 1em; font-weight: 600; color: var(--ink-2); }
+.body h4 {
+  margin: 1.35em 0 .45em;
+  font-size: .98em;
+  font-weight: 600;
+  color: var(--ink-2);
+  letter-spacing: .02em;
+}
+.body h4::before {
+  content: "";
+  display: inline-block;
+  width: 10px; height: 2px;
+  margin-right: 8px;
+  vertical-align: .22em;
+  border-radius: 1px;
+  background: var(--line-3, var(--accent-2));
+  opacity: .75;
+}
 
 .body .meta-line {
   margin: 0 0 1.5em;

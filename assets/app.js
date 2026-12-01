@@ -955,7 +955,7 @@ function renderHome() {
     var items = [];
     if (d.headings.length) {
       d.headings.forEach(function (h) {
-        if (h.l <= 3) items.push({ bi: h.bi, text: h.text, lvl: h.l });
+        if (h.l <= 4) items.push({ bi: h.bi, text: h.text, lvl: h.l });
       });
     } else {
       d.blocks.forEach(function (b, i) {
@@ -974,7 +974,7 @@ function renderHome() {
     var inner = el("div", "outline-inner");
     inner.appendChild(el("h6", null, d.headings.length ? "本篇目录" : "段落导航"));
     items.forEach(function (h, k) {
-      var a = el("a", "toc-link" + (h.lvl >= 3 ? " lv3" : ""), h.text);
+      var a = el("a", "toc-link" + (h.lvl >= 4 ? " lv4" : h.lvl >= 3 ? " lv3" : ""), h.text);
       a.href = "#/doc/" + d.id + "?h=" + h.bi;
       a.dataset.bi = h.bi;
       if (!d.headings.length) a.title = "第 " + (k + 1) + " 段";
