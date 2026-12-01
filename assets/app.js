@@ -529,6 +529,12 @@ function renderHome() {
 
   function mapHref(m) { return encodeURI(m.orig); }
 
+  // 在线版没有本地原图，退到 4200px 的大图；离线版直接给原文件
+  function mapOpenHref(m) {
+    if (location.protocol === "file:") return mapHref(m);
+    return encodeURI(m.large || m.preview);
+  }
+
   function mapCard(m, big) {
     var a = el("a", "map-card" + (big ? " big" : ""));
     a.href = "#/map/" + m.id;
@@ -570,6 +576,55 @@ function renderHome() {
     updateSidebarActive(null);
   }
 
+  function openMapLightbox(m) {
+    var old = document.getElementById("map-lightbox");
+    if (old) old.remove();
+    var src = m.large || m.preview;
+    var box = el("div", "map-lightbox");
+    box.id = "map-lightbox";
+    box.innerHTML =
+      '<div class="lb-bar"><b>' + esc(m.name) + "</b>" +
+      '<span class="lb-hint">点空白处或按 Esc 关闭 · Ctrl+滚轮缩放</span>' +
+      '<a class="lb-orig" href="' + mapOpenHref(m) + '" target="_blank" rel="noopener">在新标签打开</a>' +
+      '<button class="lb-close" type="button">关闭</button></div>' +
+      '<div class="lb-canvas"><img alt="' + esc(m.name) + '" src="' + src + '"></div>';
+    document.body.appendChild(box);
+
+    var canvas = box.querySelector(".lb-canvas");
+    var pic = box.querySelector("img");
+    var scale = 1;
+
+    // 单文件版没有 large 文件，加载失败就退回预览图
+    pic.addEventListener("error", function () {
+      if (pic.dataset.fallback) return;
+      pic.dataset.fallback = "1";
+      pic.src = m.preview;
+    });
+
+    function fit(width) {
+      scale = width;
+      pic.style.width = Math.round(width * 100) + "%";
+    }
+
+    canvas.addEventListener("wheel", function (ev) {
+      if (!ev.ctrlKey) return;  // Ctrl+滚轮缩放，普通滚轮照常滚动
+      ev.preventDefault();
+      fit(Math.min(4, Math.max(0.4, scale * (ev.deltaY < 0 ? 1.15 : 0.87))));
+    }, { passive: false });
+
+    function close() {
+      box.remove();
+      document.removeEventListener("keydown", onKey);
+    }
+    function onKey(ev) { if (ev.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    box.querySelector(".lb-close").addEventListener("click", close);
+    canvas.addEventListener("click", function (ev) {
+      if (ev.target === canvas) close();
+    });
+    fit(1);
+  }
+
   function renderMap(id) {
     var m = mapsById.get(id);
     if (!m) { renderNotFound("找不到这幅地图"); return; }
@@ -589,7 +644,9 @@ function renderHome() {
       '<span class="dot">·</span><span>' + sizeText(m.bytes) + "</span>" +
       '<span class="dot">·</span><span>' + esc(m.file) + "</span></div>" +
       '<div class="doc-tools">' +
-        '<a class="tool mid" href="' + mapHref(m) + '" target="_blank" rel="noopener">打开原图</a>' +
+        '<button class="tool mid" id="map-zoom">放大查看</button>' +
+        '<a class="tool mid" href="' + mapOpenHref(m) + '" target="_blank" rel="noopener">' +
+          (location.protocol === "file:" ? "打开原图" : "看大图") + '</a>' +
         '<a class="tool mid" href="#/maps">全部地图</a>' +
       "</div>";
     box.appendChild(head);
@@ -598,6 +655,9 @@ function renderHome() {
     var img = el("img");
     img.src = m.preview;
     img.alt = m.name;
+    img.className = "map-img";
+    img.title = "点一下放大";
+    img.addEventListener("click", function () { openMapLightbox(m); });
     stage.appendChild(img);
     box.appendChild(stage);
 
