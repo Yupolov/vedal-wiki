@@ -1,0 +1,12 @@
+维代尔百科 · 地图清单
+====================
+
+共 7 幅。预览图为压缩 JPEG，原图尺寸更大。
+
+- 完整世界地图（18000×9000）：https://yupolov.github.io/vedal-wiki/maps/m00.jpg
+- 北境地图（4096×2500）：https://yupolov.github.io/vedal-wiki/maps/m01.jpg
+- 南地地图（4096×4096）：https://yupolov.github.io/vedal-wiki/maps/m02.jpg
+- 新大陆北部地图（8000×4512）：https://yupolov.github.io/vedal-wiki/maps/m03.jpg
+- 新大陆南部地图（8000×4500）：https://yupolov.github.io/vedal-wiki/maps/m04.jpg
+- 旧世界地图（4096×2404）：https://yupolov.github.io/vedal-wiki/maps/m05.jpg
+- 羲洲地图（5904×6500）：https://yupolov.github.io/vedal-wiki/maps/m06.jpg
