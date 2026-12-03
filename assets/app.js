@@ -117,6 +117,11 @@
 
   /* 互链别名：构建时已保证全局唯一 */
   var aliasMap = new Map();
+  // 篇名本身也参与自动链接（两个字的名字太容易误伤，跳过）
+  LIB.docs.forEach(function (d) {
+    var t = d.title || "";
+    if (t.length >= 3 && !aliasMap.has(t)) aliasMap.set(t, d.id);
+  });
   LIB.docs.forEach(function (d) {
     (d.aliases || []).forEach(function (a) {
       if (a && !aliasMap.has(a)) aliasMap.set(a, d.id);
