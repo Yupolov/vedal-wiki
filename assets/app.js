@@ -149,20 +149,26 @@
     g.docs.forEach(function (d) { if (!d.regionName) { d.regionName = "全境"; d.regionKey = "all"; } });
   });
 
-  /* 部类（一级）→ 地区（二级）→ 篇目（三级）：首页与侧栏都按这个结构展开 */
+  /* 部类（一级）→ 地区（二级）→ 篇目（三级）
+     只有「列国方志」「国家兵表」按地区分，其余部类平铺 */
+  var REGION_SPLIT = { region: 1, army: 1 };
   var depts = groups.map(function (g) {
+    var split = !!REGION_SPLIT[g.key];
     var buckets = {};
-    g.docs.forEach(function (d) {
-      var rk = d.regionKey || "all";
-      (buckets[rk] = buckets[rk] || []).push(d);
-    });
-    var subs = regions.filter(function (r) { return buckets[r.key]; }).map(function (r) {
+    if (split) {
+      g.docs.forEach(function (d) {
+        var rk = d.regionKey || "all";
+        (buckets[rk] = buckets[rk] || []).push(d);
+      });
+    }
+    var subs = split ? regions.filter(function (r) { return buckets[r.key]; }).map(function (r) {
       var list = buckets[r.key];
       list.sort(function (a, b) { return collator.compare(a.title, b.title); });
       list.forEach(function (d, i) { d.rgno = i + 1; });
       return { key: r.key, name: r.name, desc: r.desc || "", docs: list };
-    });
-    return { key: g.key, name: g.name, desc: g.desc, docs: g.docs, chars: g.chars, regions: subs };
+    }) : [];
+    if (!split) g.docs.forEach(function (d, i) { d.rgno = 0; d.dno = i + 1; });
+    return { key: g.key, name: g.name, desc: g.desc, docs: g.docs, chars: g.chars, split: split, regions: subs };
   });
   var deptByKey = {};
   depts.forEach(function (d) { deptByKey[d.key] = d; });
@@ -527,17 +533,44 @@ function renderHome() {
         '<a class="sec-more" href="#/g/' + dp.key + '">查看全部 →</a>';
       sec.appendChild(head);
 
-      // 二级标题：地区；每个地区先露六篇
-      dp.regions.forEach(function (r) {
-        var rh = el("div", "region-sub");
-        rh.innerHTML = '<span class="rs-name">' + esc(r.name) + "</span>" +
-          '<span class="rs-no">' + r.docs.length + " 篇</span>" +
-          (r.docs.length > 6 ? '<a class="rs-more" href="#/g/' + dp.key + "/" + r.key + '">全部 →</a>' : "");
-        sec.appendChild(rh);
-        var grid = el("div", "gaz-grid");
-        r.docs.slice(0, 6).forEach(function (d) { grid.appendChild(cardFor(d, true)); });
-        sec.appendChild(grid);
-      });
+      if (dp.key === "region") {
+        // 列国方志：六个地区大按钮，底图取 assets/regions/<key>.jpg，可被同名图替换
+        var hero = el("div", "region-hero-grid");
+        dp.regions.forEach(function (r) {
+          var a = el("a", "region-hero");
+          a.href = "#/g/" + dp.key + "/" + r.key;
+          var art = (LIB.regionArt || {})[r.key] || "";
+          a.innerHTML =
+            '<span class="rh-bg"' + (art ? ' style="background-image:url(&quot;' + art + '&quot;)"' : "") + "></span>" +
+            '<span class="rh-shade"></span>' +
+            '<span class="rh-body"><span class="rh-name">' + esc(r.name) + "</span>" +
+            '<span class="rh-desc">' + esc(r.desc) + "</span>" +
+            '<span class="rh-meta">' + r.docs.length + " 篇 · 进入目录 →</span></span>";
+          hero.appendChild(a);
+        });
+        sec.appendChild(hero);
+      } else if (dp.split) {
+        // 国家兵表：仍按地区分小标题，每节先露六篇
+        dp.regions.forEach(function (r) {
+          var rh = el("div", "region-sub");
+          rh.innerHTML = '<span class="rs-name">' + esc(r.name) + "</span>" +
+            '<span class="rs-no">' + r.docs.length + " 篇</span>" +
+            '<a class="rs-more" href="#/g/' + dp.key + "/" + r.key + '">全部 →</a>';
+          sec.appendChild(rh);
+          var grid = el("div", "gaz-grid");
+          r.docs.slice(0, 6).forEach(function (d) { grid.appendChild(cardFor(d, true)); });
+          sec.appendChild(grid);
+        });
+      } else {
+        var flat = el("div", "gaz-grid");
+        dp.docs.slice(0, 6).forEach(function (d) { flat.appendChild(cardFor(d)); });
+        sec.appendChild(flat);
+        if (dp.docs.length > 6) {
+          var more = el("a", "gaz-more", "还有 " + (dp.docs.length - 6) + " 篇，查看「" + dp.name + "」全部 →");
+          more.href = "#/g/" + dp.key;
+          sec.appendChild(more);
+        }
+      }
       wrap.appendChild(sec);
     });
 
@@ -589,18 +622,37 @@ function renderHome() {
     box.appendChild(head);
 
     var dp = deptByKey[key];
-    (dp ? dp.regions : []).forEach(function (r) {
-      var sec = el("section", "dept-sec");
-      var sh = el("div", "section-head");
-      sh.innerHTML = "<h2>" + esc(r.name) + "</h2>" +
-        "<span>" + r.docs.length + " 篇</span>" +
-        '<a class="sec-more" href="#/g/' + key + "/" + r.key + '">只看「' + esc(r.name) + '」→</a>';
-      sec.appendChild(sh);
+    var secs = dp && dp.split ? dp.regions : null;
+    if (secs) {
+      // 分地区的部类：按地区分节，节内用目录列表
+      secs.forEach(function (r) {
+        var sec = el("section", "dept-sec");
+        var sh = el("div", "section-head");
+        sh.innerHTML = "<h2>" + esc(r.name) + "</h2>" +
+          "<span>" + r.docs.length + " 条</span>" +
+          '<a class="sec-more" href="#/g/' + key + "/" + r.key + '">只看「' + esc(r.name) + '」→</a>';
+        sec.appendChild(sh);
+        var list = el("div", "toc-list");
+        r.docs.forEach(function (d, i) {
+          var a = el("a", "toc-row");
+          a.href = "#/doc/" + d.id;
+          a.dataset.id = d.id;
+          a.innerHTML =
+            '<span class="toc-no">' + pad2(i + 1) + "</span>" +
+            '<span class="toc-main"><span class="toc-title">' + esc(d.title) + "</span>" +
+            (d.epithet ? '<span class="toc-epi">' + esc(d.epithet) + "</span>" : "") + "</span>" +
+            '<span class="toc-meta">' + fmtNum(d.chars) + " 字</span>" +
+            '<span class="toc-go">阅读 →</span>';
+          list.appendChild(a);
+        });
+        sec.appendChild(list);
+        box.appendChild(sec);
+      });
+    } else {
       var grid = el("div", "gaz-grid");
-      r.docs.forEach(function (d) { grid.appendChild(cardFor(d, true)); });
-      sec.appendChild(grid);
-      box.appendChild(sec);
-    });
+      g.docs.forEach(function (d) { grid.appendChild(cardFor(d)); });
+      box.appendChild(grid);
+    }
 
     var back = el("div", "home-foot");
     back.innerHTML = '<a href="#/">← 回到全部部类</a>';
@@ -634,14 +686,31 @@ function renderHome() {
       '<div class="kicker">' + esc(g.name) + " · " + esc(r.name) + "</div>" +
       "<h1>" + esc(r.name) + "</h1>" +
       (r.desc ? '<p class="dept-desc">' + esc(r.desc) + "</p>" : "") +
-      '<div class="doc-meta"><span>' + r.docs.length + " 篇</span>" +
-      '<span class="dot">·</span><span>' + fmtNum(r.docs.reduce(function (n, d) { return n + d.chars; }, 0)) + " 字</span>" +
-      '<span class="dot">·</span><span>按篇名音序</span></div>';
+      '<div class="doc-meta"><span>' + r.docs.length + " 条" +
+      '</span><span class="dot">·</span><span>' +
+      fmtNum(r.docs.reduce(function (n, d) { return n + d.chars; }, 0)) + " 字</span>" +
+      '<span class="dot">·</span><span>点条目直接阅读</span></div>';
     box.appendChild(head);
 
-    var grid = el("div", "gaz-grid");
-    r.docs.forEach(function (d) { grid.appendChild(cardFor(d, true)); });
-    box.appendChild(grid);
+    // 目录：一行一条，编号 + 篇名 + 别号 + 字数
+    var list = el("div", "toc-list");
+    r.docs.forEach(function (d, i) {
+      var a = el("a", "toc-row");
+      a.href = "#/doc/" + d.id;
+      a.dataset.id = d.id;
+      a.innerHTML =
+        '<span class="toc-no">' + pad2(i + 1) + "</span>" +
+        '<span class="toc-main"><span class="toc-title">' + esc(d.title) + "</span>" +
+        (d.epithet ? '<span class="toc-epi">' + esc(d.epithet) + "</span>" : "") + "</span>" +
+        '<span class="toc-meta">' + fmtNum(d.chars) + " 字</span>" +
+        '<span class="toc-go">阅读 →</span>';
+      list.appendChild(a);
+    });
+    box.appendChild(list);
+
+    var back = el("div", "home-foot");
+    back.innerHTML = '<a href="#/g/' + gkey + '">← 回到「' + esc(g.name) + '」</a>';
+    box.appendChild(back);
 
     var back = el("div", "home-foot");
     back.innerHTML = '<a href="#/g/' + gkey + '">← 回到「' + esc(g.name) + '」</a>';
@@ -1224,7 +1293,7 @@ function renderHome() {
     a.href = "#/doc/" + d.id;
     a.dataset.id = d.id;
     a.title = d.title + (d.epithet ? " —— " + d.epithet : "");
-    a.innerHTML = '<span class="idx-no">' + pad2(d.rgno || d.gno) + "</span>" +
+    a.innerHTML = '<span class="idx-no">' + pad2(d.rgno || d.dno || d.gno) + "</span>" +
       '<span class="idx-text"><span class="idx-name">' + esc(d.title) + "</span>" +
       (d.epithet ? '<span class="idx-epi">' + esc(d.epithet) + "</span>" : "") + "</span>";
     if (current.view === "doc" && current.id === d.id) a.classList.add("active");
@@ -1274,6 +1343,15 @@ function renderHome() {
       var dbox = el("div", "dp-body");
       if (!dOpen) dbox.hidden = true;
 
+      if (!dp.split) {
+        // 不分地区的部类：篇目直接挂在部类下面
+        var flatList = el("div", "idx-list");
+        hitD.forEach(function (d) { flatList.appendChild(idxLink(d)); });
+        dbox.appendChild(flatList);
+        frag.appendChild(dbox);
+        return;
+      }
+
       dp.regions.forEach(function (r) {
         var hit = f ? r.docs.filter(function (d) { return treeHit(d, f, dp.name, r.name); }) : r.docs;
         if (!hit.length) return;
@@ -1294,7 +1372,6 @@ function renderHome() {
     if (!total) frag.appendChild(el("div", "sr-empty", "没有匹配的篇目"));
     tree.replaceChildren(frag);
   }
-
   // 把目标条目所在的所有折叠层都掀开
   function revealInTree(node) {
     var p = node.parentElement;
