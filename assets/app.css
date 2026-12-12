@@ -1332,6 +1332,106 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .idx-link.active .idx-epi { color: var(--accent-2); }
 .idx-link.active .idx-name { font-weight: 600; }
 
+/* ---- 侧栏名录：地区 → 部类 → 篇目 ---- */
+.region-head {
+  margin-top: 5px;
+  padding: 9px 10px 8px;
+  font-size: 12px;
+  letter-spacing: .1em;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.region-head:hover { color: var(--ink); }
+.region-head.on { background: var(--accent-soft); color: var(--accent); }
+.region-head b { font-size: 10.5px; color: var(--ink-4); }
+.rg-body { padding-left: 3px; }
+.sub-head {
+  gap: 5px;
+  padding: 5px 8px 5px 15px;
+  font-size: 11px;
+  letter-spacing: .08em;
+  color: var(--ink-3);
+}
+.sub-head:hover { color: var(--ink); background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.sub-head .chev2 { width: 10px; height: 10px; }
+.sub-head b { font-size: 10px; color: var(--ink-4); }
+.rg-body .idx-list { margin: 1px 0 6px; padding-left: 24px; gap: 4px; display: flex; flex-direction: column; }
+.rg-body .idx-link { padding: 4.5px 8px; }
+.rg-body .idx-name { font-size: 12.5px; }
+
+/* ---- 首页：地区卡片 ---- */
+.region-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 12px 14px;
+}
+.region-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 16px 18px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.region-card:hover {
+  border-color: var(--accent-2);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-s);
+}
+.rg-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rg-name {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--ink);
+}
+.rg-no { font-family: var(--font-mono); font-size: 10.5px; color: var(--accent-2); white-space: nowrap; }
+.rg-desc {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rg-sub {
+  margin-top: 2px;
+  font-size: 10.5px;
+  letter-spacing: .04em;
+  color: var(--accent);
+}
+.rg-sample {
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--ink-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- 搜索页：地区筛选 ---- */
+.sp-filter { display: flex; flex-wrap: wrap; gap: 7px; margin: 18px 0 6px; }
+.sp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: .05em;
+  color: var(--ink-3);
+  transition: border-color .12s, color .12s, background .12s;
+}
+.sp-chip b { font-family: var(--font-mono); font-size: 10px; font-weight: 400; color: var(--ink-4); }
+.sp-chip:hover { border-color: var(--accent-2); color: var(--ink); }
+.sp-chip.on { border-color: var(--accent-2); background: var(--accent-soft); color: var(--accent); }
+.sp-chip.on b { color: var(--accent-2); }
+
 /* ---- 搜索结果里的别号 ---- */
 .sr-epi, .sp-epi {
   font-family: var(--font-serif);

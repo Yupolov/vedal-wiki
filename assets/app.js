@@ -115,6 +115,40 @@
   groups.forEach(function (g) { groupByKey[g.key] = g; });
   order.forEach(function (d, i) { d.no = i + 1; });
 
+  /* 地区：内置地区 → 部类 → 篇目 的三级结构，由构建脚本给出归属 */
+  var regions = (LIB.regions || []).map(function (r) {
+    var gs = (r.groups || []).map(function (g) {
+      var list = (g.docs || []).map(function (id) { return docs.get(id); }).filter(Boolean);
+      list.sort(function (a, b) { return collator.compare(a.title, b.title); });
+      list.forEach(function (d, i) { d.rgno = i + 1; });
+      return { key: g.key, name: g.name, desc: groupByKey[g.key] ? groupByKey[g.key].desc : "", docs: list };
+    }).filter(function (g) { return g.docs.length; });
+    var all = [];
+    gs.forEach(function (g) { all = all.concat(g.docs); });
+    return {
+      key: r.key, name: r.name, order: r.order, desc: r.desc || "",
+      groups: gs, docs: all,
+      chars: all.reduce(function (n, d) { return n + d.chars; }, 0)
+    };
+  }).filter(function (r) { return r.docs.length; });
+  regions.sort(function (a, b) { return a.order - b.order; });
+
+  var regionByKey = {};
+  regions.forEach(function (r) {
+    regionByKey[r.key] = r;
+    r.groups.forEach(function (g) {
+      g.docs.forEach(function (d) {
+        d.regionKey = r.key;
+        d.regionName = r.name;
+        d.regionGroupKey = g.key;
+      });
+    });
+  });
+  // 兜底：构建数据缺失地区信息时，至少别让篇目掉队
+  groups.forEach(function (g) {
+    g.docs.forEach(function (d) { if (!d.regionName) { d.regionName = "全境"; d.regionKey = "all"; } });
+  });
+
   /* 互链别名：构建时已保证全局唯一 */
   var aliasMap = new Map();
   // 篇名本身也参与自动链接（两个字的名字太容易误伤，跳过）
@@ -277,8 +311,18 @@
       });
       return { view: "doc", id: m[1], anchor: params.h || null, q: params.q || "" };
     }
-    m = h.match(/^#\/q\/(.*)$/);
-    if (m) return { view: "search", q: decodeURIComponent(m[1]) };
+    m = h.match(/^#\/q\/([^?]*)(?:\?(.*))?$/);
+    if (m) {
+      var sp = {};
+      (m[2] || "").split("&").forEach(function (kv) {
+        if (!kv) return;
+        var p = kv.split("=");
+        sp[p[0]] = decodeURIComponent(p[1] || "");
+      });
+      return { view: "search", q: decodeURIComponent(m[1]), region: sp.r || "" };
+    }
+    m = h.match(/^#\/r\/([A-Za-z0-9_-]+)$/);
+    if (m) return { view: "region", key: m[1] };
     m = h.match(/^#\/g\/([A-Za-z0-9_-]+)$/);
     if (m) return { view: "group", key: m[1] };
     if (/^#\/maps$/.test(h)) return { view: "maps" };
@@ -299,6 +343,8 @@
     if (m) { var d = docs.get(m[1]); if (d) return d.title; }
     m = h.match(/^#\/g\/([A-Za-z0-9_-]+)/);
     if (m) { var g = groupByKey[m[1]]; if (g) return g.name; }
+    m = h.match(/^#\/r\/([A-Za-z0-9_-]+)/);
+    if (m) { var rg = regionByKey[m[1]]; if (rg) return rg.name; }
     if (/^#\/maps$/.test(h)) return "地图";
     m = h.match(/^#\/map\/([A-Za-z0-9_-]+)/);
     if (m) { var mm = mapsById.get(m[1]); if (mm) return mm.name; }
@@ -337,7 +383,8 @@
     popping = false;
     var r = parseHash();
     if (r.view === "doc") renderDoc(r.id, r);
-    else if (r.view === "search") renderSearchPage(r.q);
+    else if (r.view === "search") renderSearchPage(r.q, r.region);
+    else if (r.view === "region") renderRegion(r.key);
     else if (r.view === "group") renderGroup(r.key);
     else if (r.view === "maps") renderMaps();
     else if (r.view === "map") renderMap(r.id);
@@ -348,11 +395,11 @@
   }
 
   /* ---------------- 首页：四个部类 ---------------- */
-  function cardFor(d) {
+  function cardFor(d, regional) {
     var a = el("a", "gaz-card");
     a.href = "#/doc/" + d.id;
     a.innerHTML =
-      '<span class="gaz-no">' + pad2(d.gno) + "</span>" +
+      '<span class="gaz-no">' + pad2(regional ? (d.rgno || d.gno) : d.gno) + "</span>" +
       '<span class="gaz-body">' +
         '<span class="gaz-name">' + esc(d.title) + "</span>" +
         (d.epithet ? '<span class="gaz-epi">' + esc(d.epithet) + "</span>" : "") +
@@ -398,6 +445,7 @@ function renderHome() {
       '<ul class="stats">' +
         "<li><b>" + LIB.stats.docs + "</b><span>篇文献</span></li>" +
         "<li><b>" + (totalChars / 10000).toFixed(1) + "</b><span>万字</span></li>" +
+        "<li><b>" + regions.length + "</b><span>个地区</span></li>" +
         "<li><b>" + groups.length + "</b><span>个部类</span></li>" +
         "<li><b>" + esc(LIB.generated.slice(0, 10)) + "</b><span>最近更新日期</span></li>" +
       "</ul>" +
@@ -445,6 +493,29 @@ function renderHome() {
     }
 
 
+    if (regions.length) {
+      var shRg = el("div", "section-head");
+      shRg.innerHTML = "<h2>按地区</h2><span>" + regions.length + " 个地区 · 国名与组织按所在地区归档</span>";
+      wrap.appendChild(shRg);
+      var rgrid = el("div", "region-grid");
+      regions.forEach(function (r) {
+        var a = el("a", "region-card");
+        a.href = "#/r/" + r.key;
+        a.innerHTML =
+          '<span class="rg-top"><span class="rg-name">' + esc(r.name) + "</span>" +
+          '<span class="rg-no">' + r.docs.length + " 篇</span></span>" +
+          '<span class="rg-desc">' + esc(r.desc || "") + "</span>" +
+          '<span class="rg-sub">' + r.groups.map(function (g) {
+            return esc(g.name) + " " + g.docs.length;
+          }).join(" · ") + "</span>" +
+          '<span class="rg-sample">' + r.docs.slice(0, 3).map(function (d) {
+            return esc(d.title);
+          }).join("、") + (r.docs.length > 3 ? " 等" : "") + "</span>";
+        rgrid.appendChild(a);
+      });
+      wrap.appendChild(rgrid);
+    }
+
     groups.forEach(function (g) {
       var sec = el("section", "dept-sec");
       var head = el("div", "section-head");
@@ -477,7 +548,7 @@ function renderHome() {
 
     var foot = el("div", "home-foot");
     foot.innerHTML = "数据生成于 " + esc(LIB.generated) + " · 共 " + LIB.stats.docs + " 篇，" +
-      fmtNum(totalChars) + " 字，来自 " + groups.length + " 个文件夹。<br>改动资料后重新运行 <code>打开查阅器.bat</code> 即可更新；快捷键 <kbd>Ctrl K</kbd> 搜索，<kbd>←</kbd> <kbd>→</kbd> 翻篇。";
+      fmtNum(totalChars) + " 字，分属 " + regions.length + " 个地区、" + groups.length + " 个部类。<br>改动资料后重新运行 <code>更新在线和离线百科.bat</code> 即可更新；快捷键 <kbd>Ctrl K</kbd> 搜索，<kbd>←</kbd> <kbd>→</kbd> 翻篇。";
     wrap.appendChild(foot);
 
     view.replaceChildren(wrap);
@@ -516,6 +587,53 @@ function renderHome() {
 
     var back = el("div", "home-foot");
     back.innerHTML = '<a href="#/">← 回到全部部类</a>';
+    box.appendChild(back);
+
+    view.replaceChildren(box);
+    renderOutline(null);
+    setProgress(0);
+    main.scrollTop = 0;
+    updateSidebarActive(null);
+  }
+
+  /* ---------------- 地区页 ---------------- */
+  function renderRegion(key) {
+    var r = regionByKey[key];
+    if (!r) { renderNotFound("找不到这个地区"); return; }
+    current = { view: "region", key: key };
+    document.title = r.name + " · " + META.title;
+    resetSearchBox();
+
+    var box = el("div", "home fade-in");
+    var head = el("div", "dept-head");
+    head.innerHTML =
+      '<div class="crumbs"><a href="#/">' + esc(META.title) + '</a><span class="sep">/</span>' +
+      '<span>地区</span><span class="sep">/</span><span>' + esc(r.name) + "</span></div>" +
+      '<div class="kicker">Region · ' + esc(r.name) + "</div>" +
+      "<h1>" + esc(r.name) + "</h1>" +
+      (r.desc ? '<p class="dept-desc">' + esc(r.desc) + "</p>" : "") +
+      '<div class="doc-meta"><span>' + r.docs.length + " 篇</span>" +
+      '<span class="dot">·</span><span>' + fmtNum(r.chars) + " 字</span>" +
+      '<span class="dot">·</span><span>' + r.groups.map(function (g) {
+        return esc(g.name) + " " + g.docs.length;
+      }).join(" / ") + "</span></div>";
+    box.appendChild(head);
+
+    r.groups.forEach(function (g) {
+      var sec = el("section", "dept-sec");
+      var sh = el("div", "section-head");
+      sh.innerHTML = "<h2>" + esc(g.name) + "</h2>" +
+        "<span>" + g.docs.length + " 篇</span>" +
+        '<a class="sec-more" href="#/g/' + g.key + '">看全部「' + esc(g.name) + '」→</a>';
+      sec.appendChild(sh);
+      var grid = el("div", "gaz-grid");
+      g.docs.forEach(function (d) { grid.appendChild(cardFor(d, true)); });
+      sec.appendChild(grid);
+      box.appendChild(sec);
+    });
+
+    var back = el("div", "home-foot");
+    back.innerHTML = '<a href="#/">← 回到全部地区</a>';
     box.appendChild(back);
 
     view.replaceChildren(box);
@@ -698,6 +816,7 @@ function renderHome() {
     var head = el("header", "doc-head");
     head.innerHTML =
       '<div class="crumbs"><a href="#/">' + esc(META.title) + '</a><span class="sep">/</span>' +
+      (d.regionName ? '<a href="#/r/' + esc(d.regionKey) + '">' + esc(d.regionName) + "</a><span class=\"sep\">/</span>" : "") +
       '<a href="#/g/' + esc(d.groupKey) + '">' + esc(d.groupName) + "</a><span class=\"sep\">/</span>" +
       "<span>" + esc(d.title) + "</span></div>" +
       '<h1 class="doc-title" id="top">' + esc(d.title) + "</h1>" +
@@ -1010,9 +1129,17 @@ function renderHome() {
   }
 
   /* ---------------- 侧栏 ---------------- */
-  // 折叠状态：只记哪些部类是展开的，默认全收起
+  // 折叠状态：地区、地区下的部类各记一层，默认收起
+  var openRegions = new Set(store("wd-gaz-open-r") || []);
   var openGroups = new Set(store("wd-gaz-open") || []);
+  function saveOpenRegions() { store("wd-gaz-open-r", Array.from(openRegions)); }
   function saveOpenGroups() { store("wd-gaz-open", Array.from(openGroups)); }
+  function toggleRegion(key) {
+    if (openRegions.has(key)) openRegions.delete(key);
+    else openRegions.add(key);
+    saveOpenRegions();
+    renderSidebar($("#tree-filter").value);
+  }
   function toggleGroup(key) {
     if (openGroups.has(key)) openGroups.delete(key);
     else openGroups.add(key);
@@ -1021,6 +1148,36 @@ function renderHome() {
   }
   var CHEV_SVG = '<svg class="chev2" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">' +
     '<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function treeHit(d, f, gname, rname) {
+    return (d.key + " " + fold((d.aliases || []).join(" ")) + " " + fold(gname || "") + " " + fold(rname || "")).indexOf(f) >= 0;
+  }
+
+  function idxLink(d) {
+    var a = el("a", "idx-link");
+    a.href = "#/doc/" + d.id;
+    a.dataset.id = d.id;
+    a.title = d.title + (d.epithet ? " —— " + d.epithet : "");
+    a.innerHTML = '<span class="idx-no">' + pad2(d.rgno || d.gno) + "</span>" +
+      '<span class="idx-text"><span class="idx-name">' + esc(d.title) + "</span>" +
+      (d.epithet ? '<span class="idx-epi">' + esc(d.epithet) + "</span>" : "") + "</span>";
+    if (current.view === "doc" && current.id === d.id) a.classList.add("active");
+    return a;
+  }
+
+  function foldableHead(cls, key, name, count, expanded, onToggle) {
+    var head = el("div", cls + " tree-head" + (expanded ? " open" : ""));
+    head.dataset.key = key;
+    head.setAttribute("role", "button");
+    head.setAttribute("tabindex", "0");
+    head.setAttribute("aria-expanded", expanded ? "true" : "false");
+    head.innerHTML = CHEV_SVG + "<span>" + esc(name) + "</span><b>" + count + "</b>";
+    head.addEventListener("click", onToggle);
+    head.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); }
+    });
+    return head;
+  }
 
   function renderSidebar(filter) {
     var f = fold(filter || "");
@@ -1037,49 +1194,62 @@ function renderHome() {
       frag.appendChild(nav);
     }
 
-    groups.forEach(function (g) {
-      var hit = g.docs;
-      if (f) {
-        hit = g.docs.filter(function (d) {
-          return (d.key + " " + fold((d.aliases || []).join(" ")) + " " + fold(g.name)).indexOf(f) >= 0;
-        });
-      }
-      if (!hit.length) return;
-      total += hit.length;
+    regions.forEach(function (r) {
+      var rgDocs = f ? r.docs.filter(function (d) { return treeHit(d, f, d.groupName, r.name); }) : r.docs;
+      if (!rgDocs.length) return;
+      total += rgDocs.length;
 
-      // 搜索时强制展开，方便直接看到结果
-      var open = f ? true : openGroups.has(g.key);
-      var head = el("div", "tree-head" + (open ? " open" : ""));
-      head.dataset.key = g.key;
-      head.setAttribute("role", "button");
-      head.setAttribute("tabindex", "0");
-      head.setAttribute("aria-expanded", open ? "true" : "false");
-      head.innerHTML = CHEV_SVG + "<span>" + esc(g.name) + "</span><b>" + hit.length +
-        (f ? "/" + g.docs.length : "") + "</b>";
-      head.addEventListener("click", function () { toggleGroup(g.key); });
-      head.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleGroup(g.key); }
-      });
-      frag.appendChild(head);
+      // 筛选时强制展开，方便直接看到结果
+      var rOpen = f ? true : openRegions.has(r.key);
+      frag.appendChild(foldableHead("region-head", r.key, r.name, rgDocs.length, rOpen, function () {
+        toggleRegion(r.key);
+      }));
 
-      var list = el("div", "idx-list");
-      if (!open) list.hidden = true;
-      hit.forEach(function (d) {
-        var a = el("a", "idx-link");
-        a.href = "#/doc/" + d.id;
-        a.dataset.id = d.id;
-        a.title = d.title + (d.epithet ? " —— " + d.epithet : "");
-        a.innerHTML = '<span class="idx-no">' + pad2(d.gno) + "</span>" +
-          '<span class="idx-text"><span class="idx-name">' + esc(d.title) + "</span>" +
-          (d.epithet ? '<span class="idx-epi">' + esc(d.epithet) + "</span>" : "") + "</span>";
-        if (current.view === "doc" && current.id === d.id) a.classList.add("active");
-        list.appendChild(a);
+      var rbox = el("div", "rg-body");
+      if (!rOpen) rbox.hidden = true;
+
+      r.groups.forEach(function (g) {
+        var hit = f ? g.docs.filter(function (d) { return treeHit(d, f, g.name, r.name); }) : g.docs;
+        if (!hit.length) return;
+        var subKey = r.key + "/" + g.key;
+        var gOpen = f ? true : openGroups.has(subKey);
+        rbox.appendChild(foldableHead("sub-head", subKey, g.name, hit.length, gOpen, function () {
+          toggleGroup(subKey);
+        }));
+        var list = el("div", "idx-list");
+        if (!gOpen) list.hidden = true;
+        hit.forEach(function (d) { list.appendChild(idxLink(d)); });
+        rbox.appendChild(list);
       });
-      frag.appendChild(list);
+
+      frag.appendChild(rbox);
     });
 
     if (!total) frag.appendChild(el("div", "sr-empty", "没有匹配的篇目"));
     tree.replaceChildren(frag);
+  }
+
+  // 把目标条目所在的所有折叠层都掀开
+  function revealInTree(node) {
+    var p = node.parentElement;
+    while (p && p.id !== "tree") {
+      if (p.hidden) {
+        p.hidden = false;
+        var h = p.previousElementSibling;
+        if (h && h.classList.contains("region-head")) {
+          h.classList.add("open");
+          h.setAttribute("aria-expanded", "true");
+          if (h.dataset.key) openRegions.add(h.dataset.key);
+        } else if (h && h.classList.contains("sub-head")) {
+          h.classList.add("open");
+          h.setAttribute("aria-expanded", "true");
+          if (h.dataset.key) openGroups.add(h.dataset.key);
+        }
+      }
+      p = p.parentElement;
+    }
+    saveOpenRegions();
+    saveOpenGroups();
   }
 
   function updateSidebarActive(id) {
@@ -1089,24 +1259,14 @@ function renderHome() {
       a.classList.toggle("active", on);
       if (on) active = a;
     });
-    $$(".tree-head").forEach(function (h) {
-      h.classList.toggle("on", current.view === "group" && h.dataset.key === current.key);
+    $$(".region-head").forEach(function (h) {
+      h.classList.toggle("on", current.view === "region" && h.dataset.key === current.key);
     });
     $$(".nav-map").forEach(function (a) {
       a.classList.toggle("active", current.view === "maps" || current.view === "map");
     });
     if (active) {
-      // 当前篇目所在的部类若收起了，自动展开
-      var list = active.parentElement;
-      if (list && list.hidden) {
-        list.hidden = false;
-        var head = list.previousElementSibling;
-        if (head) {
-          head.classList.add("open");
-          head.setAttribute("aria-expanded", "true");
-          if (head.dataset.key) { openGroups.add(head.dataset.key); saveOpenGroups(); }
-        }
-      }
+      revealInTree(active);
       requestAnimationFrame(function () { active.scrollIntoView({ block: "nearest" }); });
     }
   }
@@ -1147,7 +1307,8 @@ function renderHome() {
         a.innerHTML =
           '<div class="sr-top"><span class="sr-title">' + esc(r.doc.title) + "</span>" +
           (r.doc.epithet ? '<span class="sr-epi">' + esc(r.doc.epithet) + "</span>" : "") +
-          '<span class="sr-group">' + esc(r.doc.groupName) + "</span></div>" +
+          '<span class="sr-group">' + esc(r.doc.regionName || "") +
+            (r.doc.regionName ? " · " : "") + esc(r.doc.groupName) + "</span></div>" +
           '<div class="sr-snip">' + snippetFor(r.doc, toks) + "</div>";
         a.addEventListener("mouseenter", function () { setActive(i); });
         panelResults.appendChild(a);
@@ -1175,20 +1336,45 @@ function renderHome() {
     go("#/q/" + encodeURIComponent(q.trim()));
   }
 
-  function renderSearchPage(q) {
+  function renderSearchPage(q, regionKey) {
     current = { view: "search", q: q };
     document.title = "搜索：" + q + " · " + META.title;
     var inp = $("#search-input");
     if (inp) { inp.value = q; $("#search-clear").hidden = !q; }
-    var results = search(q);
+    var all = search(q);
+    var picked = regionByKey[regionKey] ? regionByKey[regionKey] : null;
+    var results = picked ? all.filter(function (r) { return r.doc.regionKey === picked.key; }) : all;
     var toks = fold(q).split(/\s+/).filter(Boolean);
 
     var box = el("div", "search-page fade-in");
     var head = el("div", "sp-head");
     head.innerHTML =
       '<div class="crumbs"><a href="#/">' + esc(META.title) + '</a><span class="sep">/</span><span>搜索</span></div>' +
-      "<h1>“" + esc(q) + "”</h1><p>共命中 " + results.length + " 篇文献</p>";
+      "<h1>“" + esc(q) + "”</h1><p>共命中 " + results.length + " 篇文献" +
+      (picked ? "（限定在 " + esc(picked.name) + "）" : "") + "</p>";
     box.appendChild(head);
+
+    if (all.length && regions.length) {
+      var counts = {};
+      all.forEach(function (r) {
+        counts[r.doc.regionKey] = (counts[r.doc.regionKey] || 0) + 1;
+      });
+      var bar = el("div", "sp-filter");
+      var base = "#/q/" + encodeURIComponent(q);
+      var allChip = el("a", "sp-chip" + (picked ? "" : " on"));
+      allChip.href = base;
+      allChip.innerHTML = "全部 <b>" + all.length + "</b>";
+      bar.appendChild(allChip);
+      regions.forEach(function (r) {
+        var n = counts[r.key] || 0;
+        if (!n) return;
+        var a = el("a", "sp-chip" + (picked && picked.key === r.key ? " on" : ""));
+        a.href = base + "?r=" + encodeURIComponent(r.key);
+        a.innerHTML = esc(r.name) + " <b>" + n + "</b>";
+        bar.appendChild(a);
+      });
+      box.appendChild(bar);
+    }
 
     if (!results.length) {
       var empty = el("div", "sp-empty");
@@ -1203,7 +1389,8 @@ function renderHome() {
           '<div class="sp-top"><span class="sp-no">' + pad2(r.doc.gno) + "</span>" +
           '<span class="sp-title">' + esc(r.doc.title) + "</span>" +
           (r.doc.epithet ? '<span class="sp-epi">' + esc(r.doc.epithet) + "</span>" : "") +
-          '<span class="sp-gname">' + esc(r.doc.groupName) + "</span>" +
+          '<span class="sp-gname">' + esc(r.doc.regionName || "") +
+            (r.doc.regionName ? " · " : "") + esc(r.doc.groupName) + "</span>" +
           '<span class="sp-group">' + fmtNum(r.doc.chars) + " 字</span></div>" +
           '<div class="sp-snip">' + snippetFor(r.doc, toks) + "</div>";
         list.appendChild(a);
