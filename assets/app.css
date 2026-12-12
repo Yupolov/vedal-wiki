@@ -1333,31 +1333,59 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .idx-link.active .idx-name { font-weight: 600; }
 
 /* ---- 侧栏名录：地区 → 部类 → 篇目 ---- */
-.region-head {
-  margin-top: 5px;
+/* 侧栏：部类（一级）→ 地区（二级）→ 篇目（三级） */
+.dept-head {
+  margin-top: 6px;
   padding: 9px 10px 8px;
-  font-size: 12px;
-  letter-spacing: .1em;
-  color: var(--ink-2);
+  font-size: 13px;
+  letter-spacing: .12em;
+  color: var(--ink);
+  font-weight: 700;
+}
+.dept-head:hover { color: var(--accent); }
+.dept-head.on { background: var(--accent-soft); color: var(--accent); }
+.dept-head b { font-size: 10.5px; color: var(--ink-4); }
+.dp-body { padding-left: 3px; }
+.region-head {
+  gap: 5px;
+  padding: 6px 8px 6px 18px;
+  font-size: 11.5px;
+  letter-spacing: .06em;
+  color: var(--ink-3);
   font-weight: 600;
 }
 .region-head:hover { color: var(--ink); }
 .region-head.on { background: var(--accent-soft); color: var(--accent); }
-.region-head b { font-size: 10.5px; color: var(--ink-4); }
-.rg-body { padding-left: 3px; }
-.sub-head {
-  gap: 5px;
-  padding: 5px 8px 5px 15px;
-  font-size: 11px;
-  letter-spacing: .08em;
-  color: var(--ink-3);
+.region-head .chev2 { width: 10px; height: 10px; }
+.region-head b { font-size: 10px; color: var(--ink-4); }
+.dp-body .idx-list { margin: 1px 0 6px; padding-left: 30px; gap: 3px; display: flex; flex-direction: column; }
+.dp-body .idx-link { padding: 4.5px 8px; }
+.dp-body .idx-name { font-size: 12.5px; }
+
+/* 首页：部类下的地区小标题 */
+.region-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 14px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--line);
 }
-.sub-head:hover { color: var(--ink); background: transparent; text-decoration: underline; text-underline-offset: 3px; }
-.sub-head .chev2 { width: 10px; height: 10px; }
-.sub-head b { font-size: 10px; color: var(--ink-4); }
-.rg-body .idx-list { margin: 1px 0 6px; padding-left: 24px; gap: 4px; display: flex; flex-direction: column; }
-.rg-body .idx-link { padding: 4.5px 8px; }
-.rg-body .idx-name { font-size: 12.5px; }
+.rs-name {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--ink-2);
+}
+.rs-no { font-size: 11px; color: var(--ink-4); letter-spacing: .04em; }
+.rs-more {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--accent);
+  border-bottom: 1px solid transparent;
+}
+.rs-more:hover { border-color: var(--accent-2); }
 
 /* ---- 首页：地区卡片 ---- */
 .region-grid {
